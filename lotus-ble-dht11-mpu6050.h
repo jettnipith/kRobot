@@ -1,15 +1,22 @@
-#include <Wire.h>
-#include <SPI.h>
 #include <Adafruit_GFX.h>
 #include <Adafruit_SSD1306.h>
-#include <ESP32Servo.h>
+#include <Adafruit_MPU6050.h>
+#include <Adafruit_Sensor.h>
 #include <Arduino.h>
-#include "DHTesp.h"
 #include <BLEDevice.h>
 #include <BLEServer.h>
 #include <BLEUtils.h>
 #include <BLE2902.h>
 #include <BLE2901.h>
+#include "DHTesp.h"
+#include <ESP32Servo.h>
+#include <Wire.h>
+#include <SPI.h>
+
+
+
+
+
 
 
 
@@ -58,6 +65,11 @@ float _integral = 0;
 bool _deviceConnected = false;
 bool _oldDeviceConnected = false;
 uint32_t _value = 0;
+
+// กำหนดขาใหม่ที่ต้องการ
+#define I2C_SDA 18
+#define I2C_SCL 19
+Adafruit_MPU6050 mpu;
 
 
 
@@ -164,18 +176,92 @@ void calibrateFrontSensors() {
   show4lines("Calibrated", "", "", "", "", "", "", "");
 }
 
-void getSensorValues() {
-  for (int i = 0; i < _NumofSensor; i++) {
-    _frontValues[i] = analogRead(_frontPins[i]);
-  }
-}
-
 void fixFrontThreshold(int ft1, int ft2, int ft3, int ft4, int ft5) {
   _frontThreshold[0] = ft1;
   _frontThreshold[1] = ft2;
   _frontThreshold[2] = ft3;
   _frontThreshold[3] = ft4;
   _frontThreshold[4] = ft5;
+}
+
+void getSensorValues() {
+  for (int i = 0; i < _NumofSensor; i++) {
+    _frontValues[i] = analogRead(_frontPins[i]);
+  }
+}
+int getLinePosition() {
+  int weightedSum = 0;
+  int totalWeight = 0;
+
+  for (int i = 0; i < _NumofSensor; i++) {
+    _frontValues[i] = analogRead(_frontPins[i]);
+    // Update binary detection for the black line
+    int value = (_frontValues[i] > _frontThreshold[i]) ? 0 : 1;  // Line detected as 1 when below threshold
+
+    weightedSum += value * (i * 1000);  // Weighting position
+    totalWeight += value;
+  }
+
+  if (totalWeight == 0) return 2000;  // Default to center if no line detected
+  return weightedSum / totalWeight;   // Return line position
+}
+
+struct MPU_data {
+  float acel_x;
+  float acel_y;
+  float acel_z;
+float gyro_x;
+float gyro_y;
+float gyro_z;
+float temp;
+};
+
+
+MPU_data readMPU(){
+  sensors_event_t a, g, temp;
+  mpu.getEvent(&a, &g, &temp);
+  MPU_data data;
+  data.acel_x = a.acceleration.x;
+  data.acel_y = a.acceleration.y;
+  data.acel_z = a.acceleration.z;
+  data.gyro_x = g.gyro.x;
+  data.gyro_y = g.gyro.y;
+  data.gyro_z = g.gyro.z;
+  data.temp = temp.temperature;
+  return data;
+}
+
+MPU_gyro readGyro(){
+  sensors_event_t a, g, temp;
+  mpu.getEvent(&a, &g, &temp);
+  MPU_gyro adta;
+  data.x = g.gyro.x;
+  data.
+}
+
+
+
+
+
+
+void init_mpu6050(){
+// เริ่มต้นระบบ I2C ด้วยขาที่กำหนดเอง
+  Wire.begin(I2C_SDA, I2C_SCL);
+
+  // เริ่มต้นการทำงานของ MPU6050
+  if (!mpu.begin()) {
+    Serial.println("Failed to find MPU6050 chip");
+    while (1) {
+      delay(10);
+    }
+  }
+  Serial.println("MPU6050 Found!");
+
+  // Configure measurement ranges
+  mpu.setAccelerometerRange(MPU6050_RANGE_8_G);
+  mpu.setGyroRange(MPU6050_RANGE_500_DEG);
+  mpu.setFilterBandwidth(MPU6050_BAND_5_HZ);
+  delay(100);
 }
 
 void init_dht11(int dht_pin){
@@ -195,23 +281,6 @@ void init_robot() {
   OLED.begin(SSD1306_SWITCHCAPVCC, 0x3C);  // กำหนดแอดเดรสของพอร์ตจอเป็น 0x3C (for the 128x64)
 }
 
-
-int getLinePosition() {
-  int weightedSum = 0;
-  int totalWeight = 0;
-
-  for (int i = 0; i < _NumofSensor; i++) {
-    _frontValues[i] = analogRead(_frontPins[i]);
-    // Update binary detection for the black line
-    int value = (_frontValues[i] > _frontThreshold[i]) ? 0 : 1;  // Line detected as 1 when below threshold
-
-    weightedSum += value * (i * 1000);  // Weighting position
-    totalWeight += value;
-  }
-
-  if (totalWeight == 0) return 2000;  // Default to center if no line detected
-  return weightedSum / totalWeight;   // Return line position
-}
 
 void init_ble(String ble_name) {
   // Create the BLE Device
