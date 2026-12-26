@@ -1,4 +1,3 @@
-//อย่าลีมติดตั้ง Adafruit unified sensor
 #include <Adafruit_GFX.h>
 #include <Adafruit_SSD1306.h>
 #include <Adafruit_MPU6050.h>
@@ -67,10 +66,9 @@ bool _deviceConnected = false;
 bool _oldDeviceConnected = false;
 uint32_t _value = 0;
 
-// กำหนดขาใหม่ที่ต้องการ
-#define I2C_SDA 18
-#define I2C_SCL 19
-Adafruit_MPU6050 mpu;
+
+const int MPU_ADDR = 0x68;
+int16_t AcX, AcY, AcZ, Tmp, GyX, GyY, GyZ;
 
 
 
@@ -218,17 +216,26 @@ struct MPU_data {
 };
 
 
-MPU_data readMPU(){
-  sensors_event_t a, g, temp;
-  mpu.getEvent(&a, &g, &temp);
+MPU_data readMPU() {
+  Wire.beginTransmission(MPU_ADDR);
+  Wire.write(0x3B);  // เริ่มอ่านตั้งแต่ Register ACCEL_XOUT_H
+  Wire.endTransmission(false);
+  Wire.requestFrom(MPU_ADDR, 14, true);  // ขอข้อมูล 14 ไบต์รวดเดียว
+  AcX = Wire.read() << 8 | Wire.read();
+  AcY = Wire.read() << 8 | Wire.read();
+  AcZ = Wire.read() << 8 | Wire.read();
+  Tmp = Wire.read() << 8 | Wire.read();
+  GyX = Wire.read() << 8 | Wire.read();
+  GyY = Wire.read() << 8 | Wire.read();
+  GyZ = Wire.read() << 8 | Wire.read();
   MPU_data data;
-  data.acel_x = a.acceleration.x;
-  data.acel_y = a.acceleration.y;
-  data.acel_z = a.acceleration.z;
-  data.gyro_x = g.gyro.x;
-  data.gyro_y = g.gyro.y;
-  data.gyro_z = g.gyro.z;
-  data.temp = temp.temperature;
+  data.acel_x = AcX;
+  data.acel_y = AcY;
+  data.acel_z = AcZ;
+  data.gyro_x = GyX;
+  data.gyro_y = GyY;
+  data.gyro_z = GyZ;
+  data.temp = Tmp;
   return data;
 }
 
@@ -238,27 +245,16 @@ MPU_data readMPU(){
 
 
 
-void init_mpu6050(){
-// เริ่มต้นระบบ I2C ด้วยขาที่กำหนดเอง
-  Wire.begin(I2C_SDA, I2C_SCL);
 
-  // เริ่มต้นการทำงานของ MPU6050
-  if (!mpu.begin()) {
-    Serial.println("Failed to find MPU6050 chip");
-    while (1) {
-      delay(10);
-    }
-  }
-  Serial.println("MPU6050 Found!");
-
-  // Configure measurement ranges
-  mpu.setAccelerometerRange(MPU6050_RANGE_8_G);
-  mpu.setGyroRange(MPU6050_RANGE_500_DEG);
-  mpu.setFilterBandwidth(MPU6050_BAND_5_HZ);
-  delay(100);
+void init_mpu6050() {
+  // ปลุกชิปออกจากโหมด Sleep
+  Wire.beginTransmission(MPU_ADDR);
+  Wire.write(0x6B);  // Register PWR_MGMT_1
+  Wire.write(0);     // ตั้งค่าเป็น 0 เพื่อเปิดใช้งาน
+  Wire.endTransmission(true);
 }
 
-void init_dht11(int dht_pin){
+void init_dht11(int dht_pin) {
   dht.setup(dht_pin, DHTesp::DHT11);
 }
 void init_robot() {
