@@ -1,4 +1,3 @@
-//อย่าลืมลง Adafruit unified sensor ด้วย
 #include <Adafruit_GFX.h>
 #include <Adafruit_SSD1306.h>
 #include <Adafruit_MPU6050.h>
@@ -70,6 +69,8 @@ uint32_t _value = 0;
 
 const int MPU_ADDR = 0x68;
 int16_t AcX, AcY, AcZ, Tmp, GyX, GyY, GyZ;
+#define SDA_2 25
+#define SCL_2 26
 
 
 
@@ -218,17 +219,17 @@ struct MPU_data {
 
 
 MPU_data readMPU() {
-  Wire.beginTransmission(MPU_ADDR);
-  Wire.write(0x3B);  // เริ่มอ่านตั้งแต่ Register ACCEL_XOUT_H
-  Wire.endTransmission(false);
-  Wire.requestFrom(MPU_ADDR, 14, true);  // ขอข้อมูล 14 ไบต์รวดเดียว
-  AcX = Wire.read() << 8 | Wire.read();
-  AcY = Wire.read() << 8 | Wire.read();
-  AcZ = Wire.read() << 8 | Wire.read();
-  Tmp = Wire.read() << 8 | Wire.read();
-  GyX = Wire.read() << 8 | Wire.read();
-  GyY = Wire.read() << 8 | Wire.read();
-  GyZ = Wire.read() << 8 | Wire.read();
+  Wire1.beginTransmission(MPU_ADDR);
+  Wire1.write(0x3B);  // เริ่มอ่านตั้งแต่ Register ACCEL_XOUT_H
+  Wire1.endTransmission(false);
+  Wire1.requestFrom(MPU_ADDR, 14, true);  // ขอข้อมูล 14 ไบต์รวดเดียว
+  AcX = Wire1.read() << 8 | Wire1.read();
+  AcY = Wire1.read() << 8 | Wire1.read();
+  AcZ = Wire1.read() << 8 | Wire1.read();
+  Tmp = Wire1.read() << 8 | Wire1.read();
+  GyX = Wire1.read() << 8 | Wire1.read();
+  GyY = Wire1.read() << 8 | Wire1.read();
+  GyZ = Wire1.read() << 8 | Wire1.read();
   MPU_data data;
   data.acel_x = AcX;
   data.acel_y = AcY;
@@ -245,14 +246,13 @@ MPU_data readMPU() {
 
 
 
-
-
 void init_mpu6050() {
   // ปลุกชิปออกจากโหมด Sleep
-  Wire.beginTransmission(MPU_ADDR);
-  Wire.write(0x6B);  // Register PWR_MGMT_1
-  Wire.write(0);     // ตั้งค่าเป็น 0 เพื่อเปิดใช้งาน
-  Wire.endTransmission(true);
+  Wire1.begin(SDA_2, SCL_2);
+  Wire1.beginTransmission(MPU_ADDR);
+  Wire1.write(0x6B);  // Register PWR_MGMT_1
+  Wire1.write(0);     // ตั้งค่าเป็น 0 เพื่อเปิดใช้งาน
+  Wire1.endTransmission(true);
 }
 
 void init_dht11(int dht_pin) {
