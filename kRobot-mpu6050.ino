@@ -4,7 +4,7 @@ void setup() {
   
   init_robot();
   tone(18, 660, 100);
-  init_MPU();
+  init_mpu6050();
   show4lines("init complete", "", "", "", "", "", "", "");
   wait_SW1();
 }
