@@ -232,13 +232,6 @@ MPU_data readMPU(){
   return data;
 }
 
-MPU_gyro readGyro(){
-  sensors_event_t a, g, temp;
-  mpu.getEvent(&a, &g, &temp);
-  MPU_gyro adta;
-  data.x = g.gyro.x;
-  data.
-}
 
 
 
