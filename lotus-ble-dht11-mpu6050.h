@@ -1,3 +1,4 @@
+//อย่าลีมติดตั้ง Adafruit unified sensor
 #include <Adafruit_GFX.h>
 #include <Adafruit_SSD1306.h>
 #include <Adafruit_MPU6050.h>
@@ -210,10 +211,10 @@ struct MPU_data {
   float acel_x;
   float acel_y;
   float acel_z;
-float gyro_x;
-float gyro_y;
-float gyro_z;
-float temp;
+  float gyro_x;
+  float gyro_y;
+  float gyro_z;
+  float temp;
 };
 
 
