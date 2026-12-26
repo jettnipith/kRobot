@@ -1,3 +1,4 @@
+//อย่าลืมลง Adafruit unified sensor ด้วย
 #include <Adafruit_GFX.h>
 #include <Adafruit_SSD1306.h>
 #include <Adafruit_MPU6050.h>
